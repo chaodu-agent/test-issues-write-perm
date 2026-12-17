@@ -1,0 +1,50 @@
+name: Test issues:write label permission
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        required: true
+        type: string
+      pr_number:
+        required: true
+        type: string
+
+permissions:
+  issues: write
+
+jobs:
+  test-labels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label issue via POST /issues/{number}/labels
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ inputs.issue_number }}
+        run: |
+          echo "=== Labeling Issue #$ISSUE_NUM ==="
+          gh api -i "repos/${{ github.repository }}/issues/${ISSUE_NUM}/labels" -f "labels[]=needs-review" || true
+
+      - name: Label PR via POST /issues/{number}/labels
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ inputs.pr_number }}
+        run: |
+          echo "=== Labeling PR #$PR_NUM ==="
+          gh api -i "repos/${{ github.repository }}/issues/${PR_NUM}/labels" -f "labels[]=needs-review" || true
+
+      - name: Label issue via gh issue edit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ inputs.issue_number }}
+        run: |
+          echo "=== gh issue edit #$ISSUE_NUM ==="
+          gh issue edit "$ISSUE_NUM" --repo "${{ github.repository }}" --add-label "needs-review" || true
+
+      - name: Label PR via gh pr edit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ inputs.pr_number }}
+        run: |
+          echo "=== gh pr edit #$PR_NUM ==="
+          gh pr edit "$PR_NUM" --repo "${{ github.repository }}" --add-label "needs-review" || true
